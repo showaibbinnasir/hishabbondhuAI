@@ -64,5 +64,10 @@ targets:
             echo "Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \"YES\""
             exit 0
           fi
+          # Compose resources (fonts) are copied into the app bundle using these two Xcode settings.
+          export BUILT_PRODUCTS_DIR="${BUILT_PRODUCTS_DIR:-$TARGET_BUILD_DIR}"
+          export UNLOCALIZED_RESOURCES_FOLDER_PATH="${UNLOCALIZED_RESOURCES_FOLDER_PATH:-${CONTENTS_FOLDER_PATH:-$WRAPPER_NAME}}"
+          echo "BUILT_PRODUCTS_DIR=$BUILT_PRODUCTS_DIR"
+          echo "UNLOCALIZED_RESOURCES_FOLDER_PATH=$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           cd "$SRCROOT/.."
-          ./gradlew :shared:embedAndSignAppleFrameworkForXcode --no-configuration-cache
+          ./gradlew --no-daemon :shared:embedAndSignAppleFrameworkForXcode --no-configuration-cache
