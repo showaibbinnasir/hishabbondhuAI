@@ -241,6 +241,36 @@ fun DrawScope.drawLedgerMargin(color: Color, x: Float) {
     drawLine(color, Offset(x + gap, 0f), Offset(x + gap, size.height), w)
 }
 
+/**
+ * Rickshaw-art card edge (same motif as the dashboard's polka frame): a gold band down the left
+ * side with alternating red/blue polka dots, a crimson border and small sawtooth teeth.
+ */
+fun DrawScope.drawRickshawEdge(band: Color, border: Color, dots: List<Color>, width: Float) {
+    drawRect(band, size = Size(width, size.height))
+    drawLine(border, Offset(width, 0f), Offset(width, size.height), 1.5.dp.toPx())
+
+    val r = width * 0.27f
+    val step = r * 3.6f
+    val count = (size.height / step).toInt().coerceAtLeast(1)
+    val start = (size.height - (count - 1) * step) / 2f
+    val tooth = 3.dp.toPx()
+    for (i in 0 until count) {
+        val y = start + i * step
+        drawCircle(dots[i % dots.size], r, Offset(width / 2f, y))
+        // sawtooth tooth pointing into the card, between two dots
+        if (i < count - 1) {
+            val ty = y + step / 2f
+            val teeth = Path().apply {
+                moveTo(width, ty - tooth)
+                lineTo(width + tooth, ty)
+                lineTo(width, ty + tooth)
+                close()
+            }
+            drawPath(teeth, border)
+        }
+    }
+}
+
 /** Horizontal ruled lines, like an exercise/ledger book page. */
 fun Modifier.ruledLines(color: Color, spacing: Dp = 30.dp, topOffset: Dp = 30.dp): Modifier = drawBehind {
     val step = spacing.toPx()
@@ -265,14 +295,18 @@ fun LedgerCard(
 ) {
     val c = Khata.colors
     val shape = RoundedCornerShape(8.dp)
-    val marginColor = c.cover.copy(alpha = if (c.isDark) 0.7f else 0.45f)
+    val edgeDots = listOf(c.expense, c.info)
     Column(
         modifier = modifier
             .clip(shape)
             .background(c.sheet)
             .border(1.dp, c.rule, shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .then(if (showMargin) Modifier.drawBehind { drawLedgerMargin(marginColor, 12.dp.toPx()) } else Modifier)
+            .then(
+                if (showMargin) Modifier.drawBehind {
+                    drawRickshawEdge(band = c.foil, border = c.cover, dots = edgeDots, width = 11.dp.toPx())
+                } else Modifier
+            )
             .padding(start = if (showMargin) 20.dp else 0.dp)
             .padding(contentPadding),
         content = content
