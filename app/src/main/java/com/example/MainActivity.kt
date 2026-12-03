@@ -6,11 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.local.getDatabase
 import com.example.platform.initAndroidPlatform
 import com.example.ui.theme.HisabBondhuTheme
+import com.example.update.AppUpdatePrompt
 import com.example.viewmodel.HisabViewModel
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +36,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             HisabBondhuTheme {
                 HisabBondhuApp(viewModel = viewModel)
+                // Offer GitHub updates only after the PIN lock is open.
+                val locked by viewModel.isLocked.collectAsState()
+                if (!locked) AppUpdatePrompt()
             }
         }
     }

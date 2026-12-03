@@ -16,8 +16,13 @@ android {
     applicationId = "com.aistudio.hisabbondhu.ai"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.0.1"
+    // GitHub release builds pass -PciVersionCode / -PciVersionName so every release is newer
+    // than the last one (see .github/workflows/android-release.yml). Local builds keep 2 / 1.0.1.
+    versionCode = providers.gradleProperty("ciVersionCode").orNull?.toInt() ?: 2
+    versionName = providers.gradleProperty("ciVersionName").orNull ?: "1.0.1"
+
+    // Where the in-app updater looks for new versions (GitHub Releases of this repository).
+    buildConfigField("String", "UPDATE_REPO", "\"showaibbinnasir/hishabbondhuAI\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

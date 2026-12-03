@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- বকেয়া তাগাদা সরাসরি SMS-এ পাঠানোর জন্য -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- অ্যাপের ভেতর থেকে নতুন আপডেট (GitHub Release APK) ইনস্টল করার জন্য -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- সিম-ছাড়া ট্যাবলেটেও অ্যাপ ইনস্টল হবে; সেখানে SMS অ্যাপ/Share ব্যবহার হয় -->
     <uses-feature
@@ -32,6 +34,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Shares the downloaded update APK with the system installer -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
     </application>
 
 </manifest>
