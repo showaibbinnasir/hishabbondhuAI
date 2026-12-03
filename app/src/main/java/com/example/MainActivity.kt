@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -14,6 +16,8 @@ import com.example.data.local.getDatabase
 import com.example.platform.initAndroidPlatform
 import com.example.ui.theme.HisabBondhuTheme
 import com.example.update.AppUpdatePrompt
+import com.example.update.UpdateController
+import com.example.ui.components.LocalAppUpdateChecker
 import com.example.viewmodel.HisabViewModel
 
 class MainActivity : ComponentActivity() {
@@ -28,6 +32,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Finds new GitHub releases (on launch and from Settings). */
+    private val updateController by lazy { UpdateController(lifecycleScope) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         initAndroidPlatform(applicationContext)
         super.onCreate(savedInstanceState)
@@ -35,10 +42,13 @@ class MainActivity : ComponentActivity() {
         applySecureFlag()
         setContent {
             HisabBondhuTheme {
-                HisabBondhuApp(viewModel = viewModel)
+                // Settings → "Check for update" uses the same controller as the launch check.
+                CompositionLocalProvider(LocalAppUpdateChecker provides updateController) {
+                    HisabBondhuApp(viewModel = viewModel)
+                }
                 // Offer GitHub updates only after the PIN lock is open.
                 val locked by viewModel.isLocked.collectAsState()
-                if (!locked) AppUpdatePrompt()
+                if (!locked) AppUpdatePrompt(updateController)
             }
         }
     }

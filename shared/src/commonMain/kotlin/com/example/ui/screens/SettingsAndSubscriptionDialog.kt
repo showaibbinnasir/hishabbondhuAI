@@ -46,6 +46,13 @@ import com.example.ui.theme.BrandInk
 import com.example.ui.theme.ExpenseInk
 import com.example.viewmodel.HisabViewModel
 import com.example.ui.components.t
+import com.example.ui.components.AppUpdateChecker
+import com.example.ui.components.LocalAppUpdateChecker
+import com.example.ui.components.UpdateCheckStatus
+import com.example.ui.components.localDigits
+import com.example.ui.theme.IncomeInk
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.CircularProgressIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,6 +175,12 @@ fun SettingsAndSubscriptionDialog(viewModel: HisabViewModel) {
 
             Divider(modifier = Modifier.padding(vertical = 6.dp))
 
+            // App update (GitHub Releases) — shown only where the platform provides a checker
+            LocalAppUpdateChecker.current?.let { checker ->
+                CheckUpdateRow(checker)
+                Divider(modifier = Modifier.padding(vertical = 6.dp))
+            }
+
             // Privacy and Data Reset
             Row(
                 modifier = Modifier
@@ -210,5 +223,44 @@ fun SettingsAndSubscriptionDialog(viewModel: HisabViewModel) {
                 }
             }
         )
+    }
+}
+
+/** "আপডেট চেক করুন" row with the current version and the result of the last check. */
+@Composable
+private fun CheckUpdateRow(checker: AppUpdateChecker) {
+    val status by checker.status
+    val checking = status is UpdateCheckStatus.Checking
+    val (statusText, statusColor) = when (val st = status) {
+        UpdateCheckStatus.Idle -> t("বর্তমান সংস্করণ ", "Installed version ") + checker.currentVersion to MaterialTheme.colorScheme.outline
+        UpdateCheckStatus.Checking -> t("নতুন সংস্করণ খোঁজা হচ্ছে…", "Looking for a new version…") to MaterialTheme.colorScheme.outline
+        UpdateCheckStatus.UpToDate -> t("আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন (", "You're on the latest version (") + checker.currentVersion + ")" to IncomeInk
+        is UpdateCheckStatus.UpdateFound -> t("নতুন সংস্করণ পাওয়া গেছে: ", "New version available: ") + st.versionName to BrandInk
+        UpdateCheckStatus.Failed -> t("চেক করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", "Couldn't check. Check the internet connection and try again.") to ExpenseInk
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !checking) { checker.checkNow() }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(imageVector = Icons.Default.SystemUpdate, contentDescription = null, tint = BrandInk)
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(t("আপডেট চেক করুন", "Check for update"), fontWeight = FontWeight.SemiBold)
+            Text(localDigits(statusText), style = MaterialTheme.typography.bodySmall, color = statusColor)
+        }
+        if (checking) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = BrandInk)
+        } else {
+            Button(
+                onClick = { checker.checkNow() },
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandInk)
+            ) {
+                Text(t("চেক", "Check"), fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }

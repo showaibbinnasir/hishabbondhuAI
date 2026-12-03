@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,22 +40,22 @@ private sealed interface UpdateUi {
 }
 
 /**
- * Checks GitHub for a newer release each time the app opens (release builds only) and offers
- * to download and install it. Shows nothing when the app is up to date or offline.
+ * Update dialog. [controller] finds releases (automatically at app start and from
+ * Settings → "Check for update"); this dialog downloads and installs the one it offers.
  */
 @Composable
-fun AppUpdatePrompt() {
-    if (BuildConfig.DEBUG) return // AI Studio / local debug builds are signed differently
-
+fun AppUpdatePrompt(controller: UpdateController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = Khata.colors
     var ui by remember { mutableStateOf<UpdateUi?>(null) }
-    var dismissedVersion by rememberSaveable { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
-        val update = runCatching { AppUpdater.checkForUpdate() }.getOrNull()
-        if (update != null && update.versionCode != dismissedVersion) ui = UpdateUi.Available(update)
+    LaunchedEffect(Unit) { controller.checkOnLaunch() }
+
+    // A newly found release opens the dialog.
+    val pending = controller.pendingUpdate
+    LaunchedEffect(pending) {
+        if (pending != null && (ui == null || ui !is UpdateUi.Downloading)) ui = UpdateUi.Available(pending)
     }
 
     fun startDownload(update: AppUpdate) {
@@ -66,6 +65,7 @@ fun AppUpdatePrompt() {
                 AppUpdater.download(context, update) { p -> ui = UpdateUi.Downloading(update, p) }
             }.onSuccess { apk ->
                 if (AppUpdater.canInstallPackages(context) && AppUpdater.install(context, apk)) {
+                    controller.dismiss()
                     ui = null
                 } else {
                     ui = UpdateUi.NeedsPermission(update, apk)
@@ -85,7 +85,7 @@ fun AppUpdatePrompt() {
     }
     val busy = state is UpdateUi.Downloading
     fun later() {
-        dismissedVersion = update.versionCode
+        controller.postpone(update)
         ui = null
     }
 
@@ -168,7 +168,10 @@ fun AppUpdatePrompt() {
                 is UpdateUi.NeedsPermission -> Button(
                     onClick = {
                         if (AppUpdater.canInstallPackages(context)) {
-                            if (AppUpdater.install(context, state.apk)) ui = null
+                            if (AppUpdater.install(context, state.apk)) {
+                                controller.dismiss()
+                                ui = null
+                            }
                         } else {
                             AppUpdater.openInstallPermissionSettings(context)
                         }
