@@ -4,9 +4,7 @@ package com.example.platform
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.convert
 import kotlinx.cinterop.usePinned
-import kotlinx.cinterop.useContents
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitMonth
@@ -20,7 +18,6 @@ import platform.Foundation.NSUUID
 import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.precomposedStringWithCanonicalMapping
-import platform.Foundation.rangeOfComposedCharacterSequenceAtIndex
 import platform.Foundation.timeIntervalSince1970
 import platform.posix.arc4random_buf
 
@@ -42,11 +39,27 @@ actual fun randomUuid(): String = NSUUID().UUIDString.lowercase()
 @Suppress("CAST_NEVER_SUCCEEDS")
 actual fun normalizeNfc(text: String): String = (text as NSString).precomposedStringWithCanonicalMapping
 
-@Suppress("CAST_NEVER_SUCCEEDS")
+/**
+ * First user-perceived character: the first code point plus any combining marks, Bangla vowel signs,
+ * and virama/ZWJ-joined conjunct letters that follow it (e.g. "শ্রী" stays whole).
+ */
 actual fun firstGraphemeOf(text: String): String {
     if (text.isEmpty()) return text
-    val length = (text as NSString).rangeOfComposedCharacterSequenceAtIndex(0uL).useContents { length.toInt() }
-    return text.substring(0, length.coerceIn(1, text.length))
+    fun cpLen(i: Int) = if (text[i].isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()) 2 else 1
+    fun isJoiner(c: Char) = c == '\u09CD' || c == '\u200D' || c == '\u200C'
+    fun isMark(c: Char) =
+        (c in '\u0300'..'\u036F') || (c in '\u0981'..'\u0983') || c == '\u09BC' ||
+            (c in '\u09BE'..'\u09CC') || c == '\u09D7' || (c in '\uFE00'..'\uFE0F') || isJoiner(c)
+    var end = cpLen(0)
+    while (end < text.length) {
+        val c = text[end]
+        when {
+            isMark(c) -> end += 1
+            isJoiner(text[end - 1]) -> end += cpLen(end)   // consonant after virama/ZWJ → same conjunct
+            else -> break
+        }
+    }
+    return text.substring(0, end)
 }
 
 private fun nsLocale(locale: DateLocale): NSLocale = when (locale) {
@@ -93,7 +106,7 @@ actual fun localDateParts(timestamp: Long): LocalDateParts {
 
 actual fun secureRandomBytes(size: Int): ByteArray {
     val bytes = ByteArray(size)
-    if (size > 0) bytes.usePinned { arc4random_buf(it.addressOf(0), size.convert()) }
+    if (size > 0) bytes.usePinned { arc4random_buf(it.addressOf(0), size.toULong()) }
     return bytes
 }
 
