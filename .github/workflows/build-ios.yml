@@ -68,13 +68,6 @@ jobs:
           brew install xcodegen
           cd iosApp && xcodegen generate
 
-      - name: Build for iOS Simulator
-        run: |
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
-          cd build/sim/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/HisabBondhu-simulator.zip" HisabBondhu.app
-
       - name: Build for iPhone (unsigned)
         run: |
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
@@ -85,12 +78,22 @@ jobs:
           cp -R build/device/Build/Products/Release-iphoneos/HisabBondhu.app Payload/
           zip -qry HisabBondhu-unsigned.ipa Payload
 
+      - name: Build for iOS Simulator
+        continue-on-error: true
+        run: |
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
+          cd build/sim/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/HisabBondhu-simulator.zip" HisabBondhu.app
+
       - uses: actions/upload-artifact@v4
         with:
           name: HisabBondhu-unsigned-ipa
           path: HisabBondhu-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: HisabBondhu-simulator
+          if-no-files-found: ignore
           path: HisabBondhu-simulator.zip

@@ -49,6 +49,8 @@ targets:
         # Set your Apple team ID here (or in Xcode → Signing & Capabilities) to run on a real iPhone.
         DEVELOPMENT_TEAM: ""
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # The shared Kotlin framework is built for arm64 only (Apple-silicon simulators and iPhones).
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         FRAMEWORK_SEARCH_PATHS:
           - "$(inherited)"
           - "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
