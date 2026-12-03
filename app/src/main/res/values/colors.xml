@@ -5,6 +5,7 @@
     <color name="khata_night_desk">#FF131419</color>
     <color name="khata_red">#FF9E1B18</color>
     <color name="khata_foil">#FFE2B85A</color>
+    <color name="splash_ink">#FF0B0A10</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

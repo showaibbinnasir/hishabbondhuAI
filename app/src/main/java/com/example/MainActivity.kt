@@ -10,11 +10,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.local.getDatabase
 import com.example.platform.initAndroidPlatform
 import com.example.ui.theme.HisabBondhuTheme
+import com.example.splash.RickshawSplash
 import com.example.update.AppUpdatePrompt
 import com.example.update.UpdateController
 import com.example.ui.components.LocalAppUpdateChecker
@@ -46,9 +50,12 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalAppUpdateChecker provides updateController) {
                     HisabBondhuApp(viewModel = viewModel)
                 }
-                // Offer GitHub updates only after the PIN lock is open.
+                // Rickshaw-art launch animation, only on a fresh start (not after rotation).
+                var showSplash by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+                if (showSplash) RickshawSplash(onFinished = { showSplash = false })
+                // Offer GitHub updates only after the splash, and after the PIN lock is open.
                 val locked by viewModel.isLocked.collectAsState()
-                if (!locked) AppUpdatePrompt(updateController)
+                if (!locked && !showSplash) AppUpdatePrompt(updateController)
             }
         }
     }
