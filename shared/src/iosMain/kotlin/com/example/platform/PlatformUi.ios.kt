@@ -28,6 +28,7 @@ import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
+import platform.UIKit.popoverPresentationController
 
 @Composable
 actual fun rememberSystemAnimationsEnabled(): Boolean = remember { !UIAccessibilityIsReduceMotionEnabled() }
