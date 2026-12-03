@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- লাল খাতা palette (mirrors ui/theme/Color.kt) -->
+    <color name="khata_paper">#FFF4EEE1</color>
+    <color name="khata_night_desk">#FF131419</color>
+    <color name="khata_red">#FF9E1B18</color>
+    <color name="khata_foil">#FFE2B85A</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

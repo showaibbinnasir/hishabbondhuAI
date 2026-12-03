@@ -1,0 +1,6 @@
+{
+  "name": "HisabBondhu AI",
+  "description": "Smart Bangla business assistant for Bangladeshi MSMEs with voice bookkeeping and financial management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

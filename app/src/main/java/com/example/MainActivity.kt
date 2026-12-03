@@ -1,0 +1,63 @@
+package com.example
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.local.getDatabase
+import com.example.platform.initAndroidPlatform
+import com.example.ui.theme.HisabBondhuTheme
+import com.example.viewmodel.HisabViewModel
+
+class MainActivity : ComponentActivity() {
+
+    /** Same database file and same PIN storage as before the iOS port. */
+    private val viewModel: HisabViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                initAndroidPlatform(applicationContext)
+                HisabViewModel(db = getDatabase(applicationContext))
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        initAndroidPlatform(applicationContext)
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        applySecureFlag()
+        setContent {
+            HisabBondhuTheme {
+                HisabBondhuApp(viewModel = viewModel)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppForegrounded()
+        applySecureFlag()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Not for configuration changes (rotation) – only when the user actually leaves the app.
+        if (!isChangingConfigurations) viewModel.onAppBackgrounded()
+    }
+
+    /**
+     * When the app lock is on, hide the content from the Recents preview and from screenshots,
+     * otherwise the financial data would be visible without the PIN.
+     */
+    private fun applySecureFlag() {
+        if (viewModel.pinSecurityManager.isAppLockEnabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+}
