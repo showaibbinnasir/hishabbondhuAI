@@ -15,6 +15,9 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** Thrown when neither GitHub route answered; [message] is a short technical reason. */
+class UpdateCheckException(message: String) : Exception(message)
+
 /** A newer build published as a GitHub Release. */
 data class AppUpdate(
     val versionCode: Int,
@@ -33,30 +36,46 @@ object AppUpdater {
 
     private const val TIMEOUT_MS = 15_000
 
-    /** Latest release if it is newer than the installed app, otherwise null. Throws on network errors. */
+    /**
+     * Latest release if it is newer than the installed app, otherwise null.
+     * Tries the GitHub API first (has release notes and size); if that fails — e.g. HTTP 403 because
+     * the API allows only 60 anonymous requests per hour per IP and mobile networks share IPs — it
+     * falls back to the github.com "latest release" redirect, which has no such limit.
+     * Throws [UpdateCheckException] (with a short reason) when both fail.
+     */
     suspend fun checkForUpdate(): AppUpdate? = withContext(Dispatchers.IO) {
-        val conn = (URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest").openConnection() as HttpURLConnection).apply {
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
+        val apiError = try {
+            return@withContext checkViaApi()
+        } catch (e: Exception) {
+            reason(e)
+        }
+        try {
+            checkViaWebRedirect()
+        } catch (e: Exception) {
+            throw UpdateCheckException("API: $apiError · Web: ${reason(e)}")
+        }
+    }
+
+    private fun checkViaApi(): AppUpdate? {
+        val conn = open("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest").apply {
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "HisabBondhu-Android/${BuildConfig.VERSION_NAME}")
         }
         try {
             when (conn.responseCode) {
                 HttpURLConnection.HTTP_OK -> Unit
-                HttpURLConnection.HTTP_NOT_FOUND -> return@withContext null // no release yet
-                else -> error("GitHub responded ${conn.responseCode}")
+                HttpURLConnection.HTTP_NOT_FOUND -> return null // no release yet
+                else -> throw HttpStatusException(conn.responseCode)
             }
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tag = json.optString("tag_name")
-            val code = tag.substringAfterLast('.').filter { it.isDigit() }.toIntOrNull() ?: return@withContext null
-            if (code <= BuildConfig.VERSION_CODE) return@withContext null
+            val code = versionCodeOf(tag) ?: return null
+            if (code <= BuildConfig.VERSION_CODE) return null
 
-            val assets = json.optJSONArray("assets") ?: return@withContext null
+            val assets = json.optJSONArray("assets") ?: return null
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
                 if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
-                    return@withContext AppUpdate(
+                    return AppUpdate(
                         versionCode = code,
                         versionName = tag.removePrefix("v"),
                         notes = cleanNotes(json.optString("body")),
@@ -65,11 +84,62 @@ object AppUpdater {
                     )
                 }
             }
-            null
+            return null
         } finally {
             conn.disconnect()
         }
     }
+
+    /** github.com/<repo>/releases/latest → 302 to …/releases/tag/v1.1.N. APK name follows the release workflow. */
+    private fun checkViaWebRedirect(): AppUpdate? {
+        val conn = open("https://github.com/${BuildConfig.UPDATE_REPO}/releases/latest").apply {
+            instanceFollowRedirects = false
+        }
+        try {
+            val status = conn.responseCode
+            if (status !in 300..399) {
+                if (status == HttpURLConnection.HTTP_NOT_FOUND) return null
+                throw HttpStatusException(status)
+            }
+            val location = conn.getHeaderField("Location") ?: throw HttpStatusException(status)
+            if (!location.contains("/releases/tag/")) return null // no release yet
+            val tag = location.substringAfterLast("/releases/tag/").substringBefore('?')
+            val code = versionCodeOf(tag) ?: return null
+            if (code <= BuildConfig.VERSION_CODE) return null
+            val versionName = tag.removePrefix("v")
+            return AppUpdate(
+                versionCode = code,
+                versionName = versionName,
+                notes = "",
+                apkUrl = "https://github.com/${BuildConfig.UPDATE_REPO}/releases/download/$tag/HisabBondhu-$versionName.apk",
+                sizeBytes = 0L
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun open(url: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = TIMEOUT_MS
+            readTimeout = TIMEOUT_MS
+            useCaches = false
+            setRequestProperty("User-Agent", "HisabBondhu-Android/${BuildConfig.VERSION_NAME}")
+        }
+
+    /** "v1.1.107" → 107 */
+    private fun versionCodeOf(tag: String): Int? = tag.substringAfterLast('.').filter { it.isDigit() }.toIntOrNull()
+
+    private fun reason(e: Exception): String = when (e) {
+        is HttpStatusException -> "HTTP ${e.status}"
+        is java.net.UnknownHostException -> "no DNS"
+        is java.net.SocketTimeoutException -> "timeout"
+        is javax.net.ssl.SSLException -> "SSL"
+        is java.io.IOException -> e.javaClass.simpleName
+        else -> e.javaClass.simpleName
+    }
+
+    private class HttpStatusException(val status: Int) : java.io.IOException("HTTP $status")
 
     /** Downloads the APK into cacheDir/updates and returns it. [onProgress] gets 0f..1f (or -1f if size unknown). */
     suspend fun download(context: Context, update: AppUpdate, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {

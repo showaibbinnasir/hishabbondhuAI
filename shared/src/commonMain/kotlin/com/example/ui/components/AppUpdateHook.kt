@@ -9,7 +9,8 @@ sealed interface UpdateCheckStatus {
     data object Checking : UpdateCheckStatus
     data object UpToDate : UpdateCheckStatus
     data class UpdateFound(val versionName: String) : UpdateCheckStatus
-    data object Failed : UpdateCheckStatus
+    /** [reason] is a short technical hint such as "HTTP 403" (shown in small text). */
+    data class Failed(val reason: String? = null) : UpdateCheckStatus
 }
 
 /**

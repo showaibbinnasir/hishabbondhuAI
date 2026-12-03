@@ -61,7 +61,7 @@ class UpdateController(private val scope: CoroutineScope) : AppUpdateChecker {
                         if (manual || update.versionCode != postponedVersion) pendingUpdate = update
                     }
                 }
-                .onFailure { if (manual) _status.value = UpdateCheckStatus.Failed }
+                .onFailure { e -> if (manual) _status.value = UpdateCheckStatus.Failed(e.message) }
         }
     }
 }

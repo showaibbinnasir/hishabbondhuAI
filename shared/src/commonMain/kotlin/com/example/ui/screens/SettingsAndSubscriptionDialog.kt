@@ -236,7 +236,8 @@ private fun CheckUpdateRow(checker: AppUpdateChecker) {
         UpdateCheckStatus.Checking -> t("নতুন সংস্করণ খোঁজা হচ্ছে…", "Looking for a new version…") to MaterialTheme.colorScheme.outline
         UpdateCheckStatus.UpToDate -> t("আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন (", "You're on the latest version (") + checker.currentVersion + ")" to IncomeInk
         is UpdateCheckStatus.UpdateFound -> t("নতুন সংস্করণ পাওয়া গেছে: ", "New version available: ") + st.versionName to BrandInk
-        UpdateCheckStatus.Failed -> t("চেক করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", "Couldn't check. Check the internet connection and try again.") to ExpenseInk
+        is UpdateCheckStatus.Failed -> t("চেক করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", "Couldn't check. Check the internet connection and try again.") +
+            (st.reason?.let { "\n($it)" } ?: "") to ExpenseInk
     }
     Row(
         modifier = Modifier
