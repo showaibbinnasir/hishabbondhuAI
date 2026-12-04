@@ -2,7 +2,7 @@ package com.example.platform
 
 import androidx.compose.runtime.Composable
 
-/** False when the user turned animations off (Android: animator scale 0; iOS: Reduce Motion). */
+/** False when the user turned animations off (Android: animator duration scale 0). */
 @Composable
 expect fun rememberSystemAnimationsEnabled(): Boolean
 

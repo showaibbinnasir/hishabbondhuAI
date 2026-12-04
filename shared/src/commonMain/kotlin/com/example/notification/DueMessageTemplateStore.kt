@@ -4,7 +4,7 @@ import com.example.platform.KeyValueStore
 import com.example.platform.keyValueStore
 import com.example.ui.components.formatTaka
 
-/** বকেয়া তাগাদা মেসেজের ডিফল্ট টেমপ্লেট সংরক্ষণ (Android: SharedPreferences, iOS: NSUserDefaults) */
+/** বকেয়া তাগাদা মেসেজের ডিফল্ট টেমপ্লেট সংরক্ষণ (Android: SharedPreferences) */
 class DueMessageTemplateStore(private val prefs: KeyValueStore = keyValueStore("due_message_template")) {
 
     fun get(): String =

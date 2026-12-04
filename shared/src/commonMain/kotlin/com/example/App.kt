@@ -78,7 +78,7 @@ import com.example.ui.theme.Khata
 import com.example.viewmodel.HisabViewModel
 
 /*
- * The whole app UI (shell + screens), shared by Android (MainActivity) and iOS (MainViewController).
+ * The whole app UI (shell + screens), hosted by MainActivity.
  */
 
 @Composable
@@ -181,7 +181,7 @@ private fun HisabBondhuAppContent(viewModel: HisabViewModel) {
     if (showProductDialog) ProductCatalogDialog(viewModel = viewModel)
     if (showSettingsDialog) SettingsAndSubscriptionDialog(viewModel = viewModel)
 
-    // Toasts on platforms without a system toast (iOS); no-op on Android.
+    // Toast host for the platform layer (no-op on Android, which uses system toasts).
     PlatformToastHost()
 }
 

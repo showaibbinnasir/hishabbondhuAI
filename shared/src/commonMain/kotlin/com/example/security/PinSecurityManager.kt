@@ -12,7 +12,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * PIN lock. Storage: "secure_app_lock_prefs" (SharedPreferences on Android — same file as before,
- * so existing PINs keep working; NSUserDefaults on iOS). Base64 here is the standard alphabet
+ * so existing PINs keep working). Base64 here is the standard alphabet
  * without line breaks, identical to Android's Base64.NO_WRAP.
  */
 @OptIn(ExperimentalEncodingApi::class)

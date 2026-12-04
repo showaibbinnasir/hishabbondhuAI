@@ -25,5 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "HisabBondhu AI"
 
 include(":app")
-// Shared Kotlin Multiplatform code (UI + logic) used by the Android app and the iOS app (iosApp/).
+// Shared code (UI + logic) used by the Android app.
 include(":shared")

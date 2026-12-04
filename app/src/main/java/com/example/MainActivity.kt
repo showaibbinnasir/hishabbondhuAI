@@ -26,7 +26,7 @@ import com.example.viewmodel.HisabViewModel
 
 class MainActivity : ComponentActivity() {
 
-    /** Same database file and same PIN storage as before the iOS port. */
+    /** Same database file and same PIN storage as earlier versions. */
     private val viewModel: HisabViewModel by viewModels {
         viewModelFactory {
             initializer {

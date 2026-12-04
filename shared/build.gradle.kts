@@ -1,6 +1,6 @@
 /*
  * Shared Kotlin Multiplatform module: every screen, the ViewModel, the parser and the Room
- * database live here and are compiled for Android (used by :app) and iOS (used by iosApp/).
+ * database live here and are compiled for Android (used by :app).
  */
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
@@ -18,13 +18,6 @@ kotlin {
     // Compose resources (fonts) need Android resources enabled in the KMP library plugin.
     androidResources { enable = true }
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
-  }
-
-  listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-    target.binaries.framework {
-      baseName = "Shared"
-      isStatic = true
-    }
   }
 
   compilerOptions {
@@ -50,9 +43,6 @@ kotlin {
       implementation(libs.androidx.core.ktx)
       implementation(libs.kotlinx.coroutines.android)
     }
-    iosMain.dependencies {
-      implementation(libs.androidx.sqlite.bundled)
-    }
   }
 }
 
@@ -63,8 +53,6 @@ compose.resources {
 }
 
 dependencies {
-  // Room code generation for every target.
+  // Room code generation.
   add("kspAndroid", libs.androidx.room.compiler)
-  add("kspIosArm64", libs.androidx.room.compiler)
-  add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }

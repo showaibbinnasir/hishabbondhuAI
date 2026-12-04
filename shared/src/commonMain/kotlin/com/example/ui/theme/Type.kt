@@ -20,7 +20,7 @@ import org.jetbrains.compose.resources.Font
  *  • Hind Siliguri — the only Bangla font: headings, body, labels (Bangla + Latin)
  *  • IBM Plex Mono — tabular figures for money, like a receipt printer
  * All fonts are bundled (OFL) so the look is identical offline and on every device.
- * They live in composeResources/font so Android and iOS load the same files.
+ * They live in composeResources/font.
  */
 val HindSiliguri: FontFamily
     @Composable get() = FontFamily(

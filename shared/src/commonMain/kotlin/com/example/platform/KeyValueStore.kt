@@ -2,7 +2,7 @@ package com.example.platform
 
 /**
  * Tiny key–value store. Android: SharedPreferences with the same file names as before,
- * so existing settings, PINs and templates keep working. iOS: NSUserDefaults (one suite per name).
+ * so existing settings, PINs and templates keep working.
  */
 interface KeyValueStore {
     fun getBoolean(key: String, default: Boolean): Boolean

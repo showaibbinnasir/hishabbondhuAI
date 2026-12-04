@@ -64,15 +64,10 @@ warm ruled paper, blue-black ink, red ink for money out, a crimson cover with go
 
 ---
 
-# iOS support (Kotlin Multiplatform)
+# Shared module
 
-- New `shared/` module holds all screens, the ViewModel, voice parser, Room database and PIN lock;
-  `app/` keeps only `MainActivity`. Android behaviour, database file (`hisabbondhu_database`),
-  migrations and saved settings/PIN files are unchanged.
+- `shared/` module holds all screens, the ViewModel, voice parser, Room database and PIN lock;
+  `app/` keeps `MainActivity`, the updater and the launch animation. Database file
+  (`hisabbondhu_database`), migrations and saved settings/PIN files are unchanged.
 - Platform layer (`shared/.../platform`): dates, UUID, NFC, crypto, key-value storage, toast, share.
-  Android implementations call the same Java/Android APIs as before.
-- iOS: `iosApp/` (SwiftUI shell, Apple Speech bridge, icon, XcodeGen spec) and
-  `.github/workflows/build-ios.yml` (cloud Mac build → unsigned .ipa + simulator app).
-- Verified here: voice-parser regression tests pass and parser output is byte-identical before/after;
-  iOS PBKDF2/SHA-256, number grouping and Base64 match Java exactly.
-- See IOS_BUILD.md.
+- Android only: the iOS app, iOS source set and iOS build workflow were removed.

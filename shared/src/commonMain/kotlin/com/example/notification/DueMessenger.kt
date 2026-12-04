@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 
 /**
  * Sends due reminders. Android wraps [DueNotificationSender] (direct SMS, SMS app, WhatsApp, share).
- * iOS cannot send SMS silently, so [deviceCanSendSms] is false there and the SMS app is opened instead.
  */
 interface DueMessenger {
     /** Direct (background) SMS is possible on this device. */
@@ -24,6 +23,6 @@ interface DueMessenger {
 @Composable
 expect fun rememberDueMessenger(): DueMessenger
 
-/** Runtime SEND_SMS permission request (always reports "denied" on iOS, which has no such permission). */
+/** Runtime SEND_SMS permission request. */
 @Composable
 expect fun rememberSmsPermissionRequest(onResult: (Boolean) -> Unit): () -> Unit

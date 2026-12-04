@@ -21,7 +21,7 @@ enum class VoiceLanguage(val label: String) {
     fun next(): VoiceLanguage = values()[(ordinal + 1) % values().size]
 }
 
-/** Speech-to-text used by the voice entry dialog. Android: SpeechManager. iOS: Apple Speech. */
+/** Speech-to-text used by the voice entry dialog (Android: SpeechManager). */
 interface VoiceRecognizer {
     val isListening: Boolean
     val currentLanguage: VoiceLanguage
@@ -49,7 +49,7 @@ interface VoiceRecognizer {
 @Composable
 expect fun rememberVoiceRecognizer(): VoiceRecognizer
 
-/** Microphone (and on iOS speech-recognition) permission. */
+/** Microphone permission. */
 interface MicPermission {
     fun isGranted(): Boolean
 

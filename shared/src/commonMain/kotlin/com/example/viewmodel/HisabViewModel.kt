@@ -54,7 +54,7 @@ data class FinancialSummary(
 )
 
 /**
- * App state and actions, shared by Android and iOS.
+ * App state and actions for the whole app.
  * The platform passes in its database (Android: same Room file as before) and PIN storage.
  */
 class HisabViewModel(
