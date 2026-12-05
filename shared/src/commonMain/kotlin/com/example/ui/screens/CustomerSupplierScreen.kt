@@ -67,6 +67,7 @@ import com.example.data.model.DueNotificationEntity
 import com.example.data.model.DueNotificationStatus
 import com.example.data.model.SupplierEntity
 import com.example.data.model.TransactionEntity
+import com.example.data.repository.NameMatcher
 import com.example.notification.DueMessageTemplateStore
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.formatTaka
@@ -107,6 +108,7 @@ fun CustomerSupplierScreen(viewModel: HisabViewModel) {
     val suppliers by viewModel.suppliers.collectAsState()
     val profile by viewModel.profile.collectAsState()
     val notificationHistory by viewModel.dueNotificationHistory.collectAsState()
+    val transactions by viewModel.transactions.collectAsState()
 
     val templateStore = remember { DueMessageTemplateStore() }
 
@@ -524,9 +526,19 @@ fun CustomerSupplierScreen(viewModel: HisabViewModel) {
             initialName = customer.name,
             initialPhone = customer.phone,
             initialAddress = customer.address,
+            openingLabel = t("পূর্বের বাকি (টাকা)", "Opening due (৳)"),
+            initialOpening = openingAmount(customer.totalSales, customer.name, "SALE", transactions),
             onDismiss = { editingCustomer = null },
-            onSave = { name, phone, address ->
-                viewModel.updateCustomer(customer.copy(name = name, phone = phone, address = address))
+            onSave = { name, phone, address, openingChange ->
+                // পূর্বের বাকি যতটুকু বদলায়, মোট বিক্রি ও বাকি পাওনা ঠিক ততটুকু বদলায়
+                val newSales = (customer.totalSales + openingChange).coerceAtLeast(0.0)
+                viewModel.updateCustomer(
+                    customer.copy(
+                        name = name, phone = phone, address = address,
+                        totalSales = newSales,
+                        outstandingBalance = (newSales - customer.totalPaid).coerceAtLeast(0.0)
+                    )
+                )
                 editingCustomer = null
                 toast(t("কাস্টমারের তথ্য আপডেট হয়েছে", "Customer updated"))
             }
@@ -540,9 +552,19 @@ fun CustomerSupplierScreen(viewModel: HisabViewModel) {
             initialName = supplier.name,
             initialPhone = supplier.phone,
             initialAddress = supplier.address,
+            openingLabel = t("পূর্বের দেনা (টাকা)", "Opening payable (৳)"),
+            initialOpening = openingAmount(supplier.totalPurchases, supplier.name, "PURCHASE", transactions),
             onDismiss = { editingSupplier = null },
-            onSave = { name, phone, address ->
-                viewModel.updateSupplier(supplier.copy(name = name, phone = phone, address = address))
+            onSave = { name, phone, address, openingChange ->
+                // পূর্বের দেনা যতটুকু বদলায়, মোট ক্রয় ও দেনা ঠিক ততটুকু বদলায়
+                val newPurchases = (supplier.totalPurchases + openingChange).coerceAtLeast(0.0)
+                viewModel.updateSupplier(
+                    supplier.copy(
+                        name = name, phone = phone, address = address,
+                        totalPurchases = newPurchases,
+                        outstandingPayable = (newPurchases - supplier.totalPaid).coerceAtLeast(0.0)
+                    )
+                )
                 editingSupplier = null
                 toast(t("সাপ্লায়ারের তথ্য আপডেট হয়েছে", "Supplier updated"))
             }
@@ -740,19 +762,49 @@ private fun PartyEditDeleteActions(onEdit: () -> Unit, onDelete: () -> Unit) {
     }
 }
 
-/** নাম, মোবাইল ও ঠিকানা আপডেট। বকেয়া/দেনা লেনদেন থেকে হিসাব হয়, তাই এখানে এডিট করা যায় না। */
+/**
+ * পূর্বের (ওপেনিং) বাকি/দেনা = মোট বিক্রি/ক্রয় থেকে এই নামের লেনদেনগুলো বাদ দিলে যা থাকে।
+ * কাস্টমার/সাপ্লায়ার যোগ করার সময় দেওয়া পূর্বের টাকা এই মোটের মধ্যেই রাখা হয়।
+ */
+private fun openingAmount(total: Double, name: String, type: String, transactions: List<TransactionEntity>): Double {
+    // খাতার মতোই নাম মেলানো হয় ("করিম ভাই" = "করিম")
+    val key = NameMatcher.normalize(name)
+    val fromTransactions = transactions
+        .filter { tx ->
+            tx.type == type && (
+                tx.customerOrSupplierName.trim() == name.trim() ||
+                    (key.isNotEmpty() && NameMatcher.normalize(tx.customerOrSupplierName) == key)
+                )
+        }
+        .sumOf { it.amount }
+    return (total - fromTransactions).coerceAtLeast(0.0)
+}
+
+private fun amountInputText(amount: Double): String =
+    if (amount <= 0.0) "" else if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
+
+/**
+ * নাম, মোবাইল, ঠিকানা ও পূর্বের বাকি/দেনা আপডেট। লেনদেনের বাকি লেনদেন থেকেই হিসাব হয়;
+ * এখানে শুধু পূর্বের টাকাটা বদলানো যায়, আর [onSave] পায় পূর্বের টাকার পরিবর্তন (নতুন − আগের)।
+ */
 @Composable
 private fun EditPartyDialog(
     title: String,
     initialName: String,
     initialPhone: String,
     initialAddress: String,
+    openingLabel: String,
+    initialOpening: Double,
     onDismiss: () -> Unit,
-    onSave: (name: String, phone: String, address: String) -> Unit
+    onSave: (name: String, phone: String, address: String, openingChange: Double) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var phone by remember { mutableStateOf(initialPhone) }
     var address by remember { mutableStateOf(initialAddress) }
+    var opening by remember { mutableStateOf(amountInputText(initialOpening)) }
+
+    val parsedOpening = parseAmountInput(opening)
+    val openingError = opening.isNotBlank() && (parsedOpening == null || parsedOpening < 0)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -782,12 +834,28 @@ private fun EditPartyDialog(
                     label = { Text(t("ঠিকানা (Address)", "Address")) },
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = opening,
+                    onValueChange = { opening = it },
+                    label = { Text(openingLabel) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = openingError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    supportingText = {
+                        if (openingError) Text(t("সঠিক টাকার পরিমাণ লিখুন", "Enter a valid amount"))
+                        else Text(t("আগে ছিল: ${formatTaka(initialOpening)}", "Was: ${formatTaka(initialOpening)}"))
+                    }
+                )
             }
         },
         confirmButton = {
             Button(
-                enabled = name.isNotBlank(),
-                onClick = { onSave(name.trim(), phone.trim(), address.trim()) },
+                enabled = name.isNotBlank() && !openingError,
+                onClick = {
+                    val newOpening = (parsedOpening ?: 0.0).coerceAtLeast(0.0)
+                    onSave(name.trim(), phone.trim(), address.trim(), newOpening - initialOpening)
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = BrandInk)
             ) {
                 Text(t("আপডেট করুন", "Update"))
