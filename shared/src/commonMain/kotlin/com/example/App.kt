@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.platform.PlatformToastHost
+import com.example.platform.keyValueStore
 import com.example.platform.rememberToaster
 import com.example.ui.components.LocalIsBangla
 import com.example.ui.components.SealButton
@@ -73,6 +74,13 @@ import com.example.ui.screens.TransactionEntryDialog
 import com.example.ui.screens.TransactionsScreen
 import com.example.ui.screens.VoiceBookkeepingDialog
 import com.example.ui.theme.HindSiliguri
+import com.example.ui.tour.AppTourController
+import com.example.ui.tour.AppTourOverlay
+import com.example.ui.tour.LocalAppTour
+import com.example.ui.tour.LocalTourTargets
+import com.example.ui.tour.TourTargets
+import com.example.ui.tour.tourTarget
+import kotlinx.coroutines.delay
 import com.example.ui.theme.HisabBondhuTheme
 import com.example.ui.theme.Khata
 import com.example.viewmodel.HisabViewModel
@@ -82,11 +90,22 @@ import com.example.viewmodel.HisabViewModel
  */
 
 @Composable
-fun HisabBondhuApp(viewModel: HisabViewModel) {
+fun HisabBondhuApp(
+    viewModel: HisabViewModel,
+    tourAllowed: Boolean = true,
+    onTourVisibleChange: (Boolean) -> Unit = {}
+) {
     val appProfile by viewModel.profile.collectAsState()
     val isBanglaApp = appProfile?.language != "EN"
-    CompositionLocalProvider(LocalIsBangla provides isBanglaApp) {
-        HisabBondhuAppContent(viewModel)
+    val tour = remember { AppTourController(keyValueStore("app_tour")) }
+    val tourTargets = remember { TourTargets() }
+    LaunchedEffect(tour.active) { onTourVisibleChange(tour.active) }
+    CompositionLocalProvider(
+        LocalIsBangla provides isBanglaApp,
+        LocalAppTour provides tour,
+        LocalTourTargets provides tourTargets
+    ) {
+        HisabBondhuAppContent(viewModel, tourAllowed)
     }
 }
 
@@ -98,7 +117,7 @@ private data class NavDestination(
 )
 
 @Composable
-private fun HisabBondhuAppContent(viewModel: HisabViewModel) {
+private fun HisabBondhuAppContent(viewModel: HisabViewModel, tourAllowed: Boolean) {
     val isLocked by viewModel.isLocked.collectAsState()
 
     if (isLocked) {
@@ -150,7 +169,7 @@ private fun HisabBondhuAppContent(viewModel: HisabViewModel) {
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp, pressedElevation = 2.dp),
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.testTag("fab_add_transaction")
+                    modifier = Modifier.testTag("fab_add_transaction").tourTarget("fab")
                 )
             }
         }
@@ -183,6 +202,17 @@ private fun HisabBondhuAppContent(viewModel: HisabViewModel) {
 
     // Toast host for the platform layer (no-op on Android, which uses system toasts).
     PlatformToastHost()
+
+    // First-run app tour (once, after the launch animation; replayable from Settings)
+    LocalAppTour.current?.let { tour ->
+        LaunchedEffect(tourAllowed) {
+            if (tourAllowed && !tour.seen && !tour.active) {
+                delay(450)
+                tour.start()
+            }
+        }
+        AppTourOverlay(tour, onSelectTab = { viewModel.selectTab(it) })
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -263,7 +293,8 @@ private fun KhataHeader(
                     .clickable { onToggleLanguage() }
                     .border(1.2.dp, c.ink.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
-                    .testTag("topbar_lang_button"),
+                    .testTag("topbar_lang_button")
+                    .tourTarget("lang"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -274,7 +305,7 @@ private fun KhataHeader(
             }
             IconButton(
                 onClick = onOpenSettings,
-                modifier = Modifier.testTag("topbar_settings_button")
+                modifier = Modifier.testTag("topbar_settings_button").tourTarget("settings")
             ) {
                 Icon(Icons.Outlined.Settings, contentDescription = t("সেটিংস", "Settings"), tint = c.ink)
             }
@@ -333,7 +364,8 @@ private fun KhataBottomBar(
         // Voice seal
         Column(
             modifier = Modifier
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .tourTarget("voice"),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             SealButton(onClick = onVoice, size = 60.dp, modifier = Modifier.testTag("nav_voice_seal")) {
@@ -383,7 +415,8 @@ private fun NavTab(
                     drawPath(ribbon, c.cover)
                 }
             }
-            .testTag("nav_item_${item.index}"),
+            .testTag("nav_item_${item.index}")
+            .tourTarget("tab${item.index}"),
         contentAlignment = Alignment.Center
     ) {
         Column(

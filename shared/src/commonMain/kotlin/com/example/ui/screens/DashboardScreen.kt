@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.tour.tourTarget
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -133,7 +134,7 @@ fun DashboardScreen(
         // ── Rickshaw back panel ────────────────────────────────────────────
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp).reveal(0)) {
-                RickshawPanel(modifier = Modifier.fillMaxWidth()) {
+                RickshawPanel(modifier = Modifier.fillMaxWidth().tourTarget("hero")) {
                     Column {
                         Row(verticalAlignment = Alignment.Top) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -324,7 +325,7 @@ fun DashboardScreen(
                 FloralHeading(title = t("দ্রুত কাজ", "Quick actions"))
                 Spacer(Modifier.height(12.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tourTarget("quick"),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     QuickActionItem(t("বিক্রি", "Sale"), Icons.Filled.Sell, c.income, Modifier.weight(1f)) { viewModel.openManualDialog() }

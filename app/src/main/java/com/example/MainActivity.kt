@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
@@ -46,16 +47,22 @@ class MainActivity : ComponentActivity() {
         applySecureFlag()
         setContent {
             HisabBondhuTheme {
-                // Settings → "Check for update" uses the same controller as the launch check.
-                CompositionLocalProvider(LocalAppUpdateChecker provides updateController) {
-                    HisabBondhuApp(viewModel = viewModel)
-                }
                 // Rickshaw-art launch animation, only on a fresh start (not after rotation).
                 var showSplash by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+                // The first-run app tour starts after the splash; updates wait until it is closed.
+                var tourVisible by remember { mutableStateOf(false) }
+                // Settings → "Check for update" uses the same controller as the launch check.
+                CompositionLocalProvider(LocalAppUpdateChecker provides updateController) {
+                    HisabBondhuApp(
+                        viewModel = viewModel,
+                        tourAllowed = !showSplash,
+                        onTourVisibleChange = { tourVisible = it }
+                    )
+                }
                 if (showSplash) RickshawSplash(onFinished = { showSplash = false })
-                // Offer GitHub updates only after the splash, and after the PIN lock is open.
+                // Offer GitHub updates only after the splash and the tour, and after the PIN lock is open.
                 val locked by viewModel.isLocked.collectAsState()
-                if (!locked && !showSplash) AppUpdatePrompt(updateController)
+                if (!locked && !showSplash && !tourVisible) AppUpdatePrompt(updateController)
             }
         }
     }

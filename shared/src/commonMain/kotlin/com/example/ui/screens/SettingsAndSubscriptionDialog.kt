@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.material.icons.filled.Explore
+import com.example.ui.tour.LocalAppTour
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -174,6 +176,32 @@ fun SettingsAndSubscriptionDialog(viewModel: HisabViewModel) {
             }
 
             Divider(modifier = Modifier.padding(vertical = 6.dp))
+
+            // Replay the app tour
+            LocalAppTour.current?.let { tour ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            viewModel.closeSettingsDialog()
+                            tour.start()
+                        }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(imageVector = Icons.Default.Explore, contentDescription = null, tint = BrandInk)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(t("অ্যাপ ট্যুর দেখুন", "Take the app tour"), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            t("ধাপে ধাপে দেখুন অ্যাপের সব কাজ কীভাবে হয়", "See step by step how everything in the app works"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+                Divider(modifier = Modifier.padding(vertical = 6.dp))
+            }
 
             // App update (GitHub Releases) — shown only where the platform provides a checker
             LocalAppUpdateChecker.current?.let { checker ->

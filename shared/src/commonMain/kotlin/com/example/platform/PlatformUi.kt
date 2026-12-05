@@ -22,6 +22,10 @@ expect fun rememberToaster(long: Boolean = false): (String) -> Unit
 @Composable
 expect fun rememberTextSharer(): (text: String, chooserTitle: String) -> Unit
 
+/** Handles the system Back button/gesture while [enabled]. */
+@Composable
+expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
+
 /** Draws toast messages on platforms without a system toast (no-op on Android). */
 @Composable
 expect fun PlatformToastHost()
